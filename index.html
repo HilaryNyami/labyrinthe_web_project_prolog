@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Visualiseur de Labyrinthe Prolog</title>
+  <style>
+    body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; }
+    #maze { display: grid; margin-top: 20px; }
+    .cell { width: 20px; height: 20px; box-sizing: border-box; }
+    .wall { background-color: black; }
+    .path { background-color: blue; transition: background-color 0.2s; }
+    .entry { background-color: green; }
+    .exit { background-color: red; }
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f2f4f8;
+      color: #333;
+      margin: 0;
+      padding: 2rem;
+      text-align: center;
+    }
+    
+    .title {
+      font-size: 2rem;
+      margin-bottom: 1.5rem;
+      color: #1a202c;
+    }
+    
+    .controls {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 2rem;
+    }
+    
+    label {
+      font-size: 1rem;
+      font-weight: 500;
+      color: #444;
+    }
+    
+    .input {
+      margin-left: 0.5rem;
+      padding: 0.4rem 0.6rem;
+      font-size: 1rem;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      transition: border 0.2s ease;
+    }
+    
+    .input:focus {
+      border-color: #3182ce;
+      outline: none;
+    }
+    
+    .btn {
+      padding: 0.5rem 1.2rem;
+      font-size: 1rem;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.1s ease;
+    }
+    
+    .btn.generate {
+      background-color: #38a169;
+      color: white;
+    }
+    
+    .btn.solve {
+      background-color: #3182ce;
+      color: white;
+    }
+    
+    .btn:hover {
+      transform: scale(1.05);
+      opacity: 0.95;
+    }
+    
+    #maze {
+      margin-top: 2rem;
+      font-family: monospace;
+      white-space: pre;
+      background: white;
+      padding: 1rem;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+  <h1 class="title">Visualiseur de Labyrinthe (Prolog)</h1>
+
+  <div class="controls">
+    <label for="size">Largeur/Hauteur impaire :
+      <input type="number" id="size" value="15" min="5" step="2" class="input">
+    </label>
+    <button class="btn generate" onclick="generateMaze()">Générer</button>
+    <button class="btn solve" onclick="solveMaze()">Résoudre</button>
+  </div>
+  <div id="maze"></div>
+
+  <script>
+    const mazeDiv = document.getElementById("maze");
+    let mazeData = []; // grille 2D: 0 = mur, 1 = chemin
+    let pathData = []; // liste [{r,c}, ...]
+
+    async function generateMaze() {
+      const size = parseInt(document.getElementById("size").value);
+      const response = await fetch(`http://localhost:8082/generate?rows=${size}&cols=${size+2}`);
+      mazeData = await response.json();
+      renderMaze();
+    }
+
+    async function solveMaze() {
+      const size = parseInt(document.getElementById("size").value);
+      const response = await fetch(`http://localhost:8082/solve?rows=${size}&cols=${size+2}`);
+      pathData = await response.json();
+      animatePath(pathData);
+    }
+
+    function renderMaze() {
+      const rows = mazeData.length;
+      const cols = mazeData[0].length;
+      mazeDiv.style.gridTemplateColumns = `repeat(${cols}, 20px)`;
+      mazeDiv.innerHTML = "";
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cell = document.createElement("div");
+          cell.classList.add("cell");
+          if (r === 1 && c === 1) cell.classList.add("entry");
+          else if (r === rows - 2 && c === cols - 2) cell.classList.add("exit");
+          else if (mazeData[r][c] === 0) cell.classList.add("wall");
+          mazeDiv.appendChild(cell);
+        }
+      }
+    }
+
+    async function animatePath(path) {
+      const cells = mazeDiv.children;
+      for (let i = 0; i < path.length; i++) {
+        const { r, c } = path[i];
+        const index = r * mazeData[0].length + c;
+        const div = cells[index];
+        if (!div.classList.contains("entry") && !div.classList.contains("exit")) {
+          div.classList.add("path");
+        }
+        await new Promise(res => setTimeout(res, 50));
+      }
+    }
+  </script>
+</body>
+</html>
